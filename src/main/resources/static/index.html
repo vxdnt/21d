@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaSprint</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--text:#e6e8ec;--mute:#8b93a3;--acc:#4f9dff;--ok:#3ecf8e;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;display:flex;height:100vh;background:var(--bg);color:var(--text);font:14px system-ui,sans-serif}
+aside{width:250px;overflow:auto;border-right:1px solid var(--line);padding:12px;flex-shrink:0}
+aside h1{font-size:18px;margin:4px 8px 12px}
+.ph{color:var(--mute);font-size:11px;text-transform:uppercase;margin:14px 8px 4px}
+.day{display:flex;justify-content:space-between;padding:7px 8px;border-radius:6px;cursor:pointer}
+.day:hover{background:var(--panel)}
+.day.on{background:var(--panel);color:var(--acc)}
+.day span:last-child{color:var(--ok)}
+main{flex:1;overflow:auto;padding:16px 20px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card b{display:block;font-size:20px;margin-top:2px}
+.card small{color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+#lesson h2{margin:4px 0}
+#lesson p{color:var(--mute);margin:4px 0}
+ul{margin:6px 0 10px;padding-left:20px}
+#ws{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:900px){#ws{grid-template-columns:1fr}aside{width:180px}}
+textarea,pre{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
+#code{height:380px;resize:vertical;tab-size:4}
+#stdin{height:70px;resize:vertical}
+#term{height:300px;overflow:auto;white-space:pre-wrap}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 14px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--acc)}
+button.p{background:var(--acc);border-color:var(--acc);color:#001428}
+label{color:var(--mute);font-size:12px}
+table{border-collapse:collapse;width:100%;margin-top:6px}
+td,th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left}
+.pass{color:var(--ok)}.fail{color:var(--bad)}
+</style>
+</head>
+<body>
+<aside id="nav"></aside>
+<main>
+<section id="stats"></section>
+<section id="lesson"></section>
+<section id="ws">
+<div>
+<textarea id="code" spellcheck="false"></textarea>
+<div class="row">
+<button class="p" id="run">Run</button>
+<button id="submit">Submit</button>
+<button id="clear">Clear</button>
+<button id="reset">Reset template</button>
+<button id="done">Toggle day complete</button>
+</div>
+</div>
+<div>
+<label for="stdin">Sample input</label>
+<textarea id="stdin" spellcheck="false"></textarea>
+<label>Terminal</label>
+<pre id="term">Ready.</pre>
+</div>
+</section>
+</main>
+<script>
+const PHASES=["Phase 1 · Fundamentals and OOP","Phase 2 · Advanced Java and databases","Phase 3 · Spring Boot, backend and AI"];
+const DAYS=[
+["Java Fundamentals","Use variables, operators, conditionals and loops.",["Primitive types and casting","Operators and precedence","if/switch, for/while","Scanner input"],"Calculator"],
+["Methods, Arrays and Strings","Decompose problems into methods; manipulate arrays and strings.",["Method overloading","Arrays and 2D arrays","String and StringBuilder","Recursion basics"],"Number Guessing Game"],
+["OOP I: Classes and Encapsulation","Model entities with classes, constructors and encapsulation.",["Fields, constructors, this","Access modifiers","static vs instance","toString, equals, hashCode"],"Student Performance Analyzer"],
+["OOP II: Inheritance and Polymorphism","Design with inheritance, abstract classes and interfaces.",["extends and super","Overriding vs overloading","Abstract classes and interfaces","Dynamic dispatch"],"Student Management System and Mini Banking Application"],
+["Exception Handling","Handle and design exceptions correctly.",["try/catch/finally","Checked vs unchecked","Custom exceptions","try-with-resources"],"Harden the banking app"],
+["Collections I: List and Set","Choose between ArrayList, LinkedList, HashSet, TreeSet.",["List API","Set semantics","Iterator","Big-O of operations"],"Contact book"],
+["Collections II: Map and Sorting","Use maps and sort with Comparable and Comparator.",["HashMap, TreeMap, LinkedHashMap","Comparator chains","Collections utility","Iterating maps"],"Task Management using Collections"],
+["Generics, Enums and Records","Write type-safe reusable code.",["Generic classes and methods","Bounded types, wildcards","Enums with fields","Records"],"Generic repository"],
+["Lambdas and Streams","Process data declaratively.",["Functional interfaces","map/filter/reduce","Collectors, groupingBy","Optional"],"Task Filtering using Streams"],
+["File I/O","Read and write files safely.",["Path and Files","BufferedReader/Writer","Serialization options","CSV parsing"],"File-Based Student Record System"],
+["Multithreading","Run concurrent tasks safely.",["Thread and Runnable","ExecutorService","synchronized, locks","CompletableFuture"],"Multithreading Task Processor"],
+["SQL Fundamentals","Write queries against relational data.",["DDL and DML","Joins","Aggregation, GROUP BY","Indexes and constraints"],"Schema for task manager"],
+["JDBC","Connect Java to a database.",["Connection, PreparedStatement","ResultSet mapping","Transactions","Connection pooling"],"JDBC Database Application"],
+["Maven and Spring Boot Intro","Bootstrap a Spring Boot project.",["Maven lifecycle","Dependency injection","Beans and configuration","application.properties"],"Hello API"],
+["REST Controllers","Expose CRUD endpoints.",["@RestController, mappings","Request/response bodies","Status codes","Postman testing"],"Spring Boot REST API"],
+["Spring Data JPA","Persist entities with JPA.",["Entities and relationships","Repositories","Derived queries","Pagination"],"Persist tasks"],
+["PostgreSQL Integration","Run the backend on PostgreSQL.",["Datasource config","Migrations","Profiles","Docker Postgres"],"PostgreSQL Integration"],
+["DTOs, Validation, Error Handling","Build clean API contracts.",["DTO mapping","Bean Validation","@ControllerAdvice","Layered architecture"],"Harden REST API"],
+["Task Management Backend","Assemble the full backend.",["Service layer","Filtering and sorting endpoints","Testing with JUnit","Logging"],"Task Management Backend"],
+["LLM API Integration","Call an LLM securely from the backend.",["HTTP client in Spring","Secrets via environment","Structured JSON output","Timeouts and retries"],"AI client service"],
+["AI Task Breakdown and Wrap-up","Ship the AI-powered task assistant.",["Prompt design","Parsing and storing subtasks","Priority suggestions","Deployment checklist"],"AI-Powered Task Breakdown System"]
+];
+const T="import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner in = new Scanner(System.in);\n        \n    }\n}\n";
+const EX={
+1:{title:"Arithmetic",prompt:"Read two integers. Print their sum, difference and product, one per line.",tests:[["Case 10 5","10 5","15\n5\n50"],["Case 3 4","3 4","7\n-1\n12"],["Case -2 6","-2 6","4\n-8\n-12"]]},
+2:{title:"Factorial",prompt:"Read n (0-15). Print n! using a method.",tests:[["n=5","5","120"],["n=0","0","1"],["n=10","10","3628800"]]},
+3:{title:"Average",prompt:"Read three marks. Print the average with one decimal place.",tests:[["80 90 70","80 90 70","80.0"],["100 99 98","100 99 98","99.0"],["50 51 52","50 51 52","51.0"]]},
+4:{title:"Shapes",prompt:"Read 'rect w h' or 'circle r'. Using an abstract class Shape, print the area with 2 decimals.",tests:[["rect 3 4","rect 3 4","12.00"],["circle 1","circle 1","3.14"],["circle 2","circle 2","12.57"]]},
+5:{title:"Safe division",prompt:"Read a and b. Print a/b, or 'Error: division by zero' if b is 0. Use exceptions.",tests:[["10 2","10 2","5"],["1 0","1 0","Error: division by zero"],["9 3","9 3","3"]]}
+};
+const S=JSON.parse(localStorage.getItem("javasprint")||'{"day":1,"done":{},"ex":{},"code":{},"tp":0,"tt":0}');
+let day=S.day||1;
+const $=id=>document.getElementById(id);
+const save=()=>{S.day=day;localStorage.setItem("javasprint",JSON.stringify(S))};
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function nav(){
+let h='<h1>JavaSprint</h1>',p=0;
+DAYS.forEach((d,i)=>{
+const n=i+1,ph=n<=4?0:n<=13?1:2;
+if(ph!==p||n===1){p=ph;h+=`<div class="ph">${PHASES[ph]}</div>`}
+h+=`<div class="day ${n===day?"on":""}" data-d="${n}"><span>Day ${n} · ${d[0]}</span><span>${S.done[n]?"✓":""}</span></div>`;
+});
+$("nav").innerHTML=h;
+document.querySelectorAll(".day").forEach(e=>e.onclick=()=>{S.code[day]=$("code").value;day=+e.dataset.d;render()});
+}
+
+function stats(){
+const dd=Object.keys(S.done).filter(k=>S.done[k]).length,ee=Object.keys(S.ex).filter(k=>S.ex[k]).length,pct=Math.round((dd/21)*100);
+const acc=S.tt?Math.round((S.tp/S.tt)*100):0;
+$("stats").innerHTML=[["Current day","Day "+day],["Days completed",dd+" / 21"],["Exercises passed",ee+" / "+Object.keys(EX).length],["Tests passed",S.tp+" / "+S.tt],["Coding accuracy",acc+"%"]].map(x=>`<div class="card"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")+`<div class="card"><small>Overall progress</small><b>${pct}%</b><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+}
+
+function lesson(){
+const d=DAYS[day-1],e=EX[day];
+$("lesson").innerHTML=`<h2>Day ${day}: ${d[0]}</h2><p>Objective: ${d[1]}</p><b>Concepts</b><ul>${d[2].map(c=>`<li>${c}</li>`).join("")}</ul><b>Mini-project</b><ul><li>${d[3]}</li></ul><b>Exercise</b><p>${e?`<span style="color:var(--text)">${e.title}</span> — ${e.prompt}`:"Scratch workspace for this day. Build the mini-project and run it freely."}</p>`;
+}
+
+function render(){
+nav();stats();lesson();
+$("code").value=S.code[day]||T;
+$("stdin").value=EX[day]?EX[day].tests[0][1]:"";
+$("submit").style.display=EX[day]?"":"none";
+$("term").textContent="Ready.";
+save();
+}
+
+async function api(code,stdin){
+const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,stdin})});
+if(!r.ok)throw new Error("Backend error "+r.status);
+return r.json();
+}
+
+$("run").onclick=async()=>{
+$("term").textContent="Running...";
+try{
+const r=await api($("code").value,$("stdin").value);
+$("term").textContent=!r.compiled?"Compilation failed\n\n"+r.stderr:(r.timedOut?"Timed out (5s)\n\n":"")+r.stdout+(r.stderr?"\n[stderr]\n"+r.stderr:"");
+}catch(e){$("term").textContent=e.message}
+S.code[day]=$("code").value;save();
+};
+
+$("submit").onclick=async()=>{
+const e=EX[day];$("term").textContent="Evaluating...";
+try{
+let rows="",pass=0;
+for(const [name,inp,exp] of e.tests){
+const r=await api($("code").value,inp);
+if(!r.compiled){$("term").textContent="Compilation failed\n\n"+r.stderr;return}
+const act=r.stdout.replace(/\r/g,"").trim(),ok=!r.timedOut&&act===exp;
+if(ok)pass++;
+rows+=`<tr><td>${esc(name)}</td><td>${esc(exp)}</td><td>${esc(r.timedOut?"timeout":act||r.stderr.trim())}</td><td class="${ok?"pass":"fail"}">${ok?"PASS":"FAIL"}</td></tr>`;
+}
+const total=e.tests.length;
+S.tp+=pass;S.tt+=total;
+if(pass===total)S.ex[day]=true;
+S.code[day]=$("code").value;save();stats();
+$("term").innerHTML=`<b>Score: ${pass}/${total} (${Math.round(pass/total*100)}%)</b><table><tr><th>Test</th><th>Expected</th><th>Actual</th><th>Status</th></tr>${rows}</table>`;
+}catch(err){$("term").textContent=err.message}
+};
+
+$("clear").onclick=()=>{$("code").value=""};
+$("reset").onclick=()=>{$("code").value=T};
+$("done").onclick=()=>{S.done[day]=!S.done[day];save();nav();stats()};
+$("code").addEventListener("keydown",e=>{
+if(e.key==="Tab"){e.preventDefault();const t=e.target,s=t.selectionStart;t.value=t.value.slice(0,s)+"    "+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=s+4}
+});
+render();
+</script>
+</body>
+</html>
