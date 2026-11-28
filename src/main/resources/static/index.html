@@ -92,7 +92,7 @@ ul{margin:6px 0 14px;padding-left:20px}
 @media(max-width:500px){.problem-samples{grid-template-columns:1fr}}
 @media(max-width:1100px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:900px){aside{width:220px}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}#ws{grid-template-columns:1fr}}
-@media(max-width:600px){body{display:block}aside{position:relative;width:100%;height:auto;max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}aside#nav.collapsed{width:100%;height:auto;max-height:72px;overflow:hidden;padding:12px 14px}#nav.collapsed .sidebar-head{flex-direction:row;justify-content:space-between;margin:0}#nav.collapsed .brand-copy{display:block}#nav.collapsed .sidebar-links{display:none}main{padding:20px 14px}#topbar{display:block}#topbar h1{font-size:24px}.unlock-badge{display:inline-block;margin-top:12px}.home-hero{display:block}.home-hero button{margin-top:16px}#lesson .lesson-header{display:block}#lesson .day-count{display:inline-block;margin-top:6px}}
+@media(max-width:600px){body{display:block}aside#nav{position:sticky;top:0;z-index:20;width:100%;height:auto;max-height:none;overflow:visible;padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}#nav .sidebar-head{flex-direction:row;justify-content:space-between;margin:0}#nav .brand-copy .nav-caption{display:none}#nav .sidebar-links{position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 72px);overflow:auto;padding:8px 14px 14px;background:var(--panel);border:1px solid var(--line);border-top:0;box-shadow:0 6px 14px rgba(0,0,0,.1)}#nav.collapsed{width:100%;height:auto;max-height:none;overflow:visible;padding:12px 14px}#nav.collapsed .sidebar-head{flex-direction:row;justify-content:space-between;margin:0}#nav.collapsed .brand-copy{display:block}#nav.collapsed .sidebar-links{display:none}main{padding:20px 14px}#topbar{display:block}#topbar h1{font-size:24px}.unlock-badge{display:inline-block;margin-top:12px}.home-hero{display:block}.home-hero button{margin-top:16px}#lesson .lesson-header{display:block}#lesson .day-count{display:inline-block;margin-top:6px}}
 textarea,pre{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:12px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
 #code{height:430px;resize:vertical;tab-size:4}
 #stdin{height:70px;resize:vertical}
@@ -323,9 +323,9 @@ let unlocked=getUnlockedDay();
 let day=unlocked?Math.min(Number(S.day)||1,unlocked):0;
 let selectedChallenge=day?savedChallengeFor(day):-1;
 let currentPage=S.currentPage==="lesson"&&day?"lesson":"home";
-let sidebarCollapsed=S.sidebarCollapsed===true;
+let sidebarCollapsed=window.innerWidth<=600||S.sidebarCollapsed===true;
 const $=id=>document.getElementById(id);
-const save=()=>{if(day)S.day=day;S.currentPage=currentPage;S.sidebarCollapsed=sidebarCollapsed;localStorage.setItem("javasprint",JSON.stringify(S))};
+const save=()=>{if(day)S.day=day;S.currentPage=currentPage;if(window.innerWidth>600)S.sidebarCollapsed=sidebarCollapsed;localStorage.setItem("javasprint",JSON.stringify(S))};
 const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 function saveCurrentCode(){
 if(!day)return;
@@ -337,6 +337,10 @@ S.code[day]=$("code").value;
 }
 }
 
+function closeMobileSidebar(){
+if(window.innerWidth<=600)sidebarCollapsed=true;
+}
+
 function nav(){
 let h=`<div class="sidebar-head"><div class="sidebar-brand"><span class="brand-mark">JS</span><div class="brand-copy"><h2>JavaSprint</h2><span class="nav-caption">21-day Java path</span></div></div><button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-label="${sidebarCollapsed?"Expand":"Collapse"} sidebar" title="${sidebarCollapsed?"Expand":"Collapse"} sidebar" aria-expanded="${!sidebarCollapsed}">${sidebarCollapsed?"›":"‹"}</button></div><nav class="sidebar-links" aria-label="Course navigation"><button type="button" id="home-link" class="home-link ${currentPage==="home"?"on":""}" aria-label="Home" title="Home"><span class="home-mark">H</span><span class="home-label">Home</span></button>`,p=0;
 DAYS.forEach((d,i)=>{
@@ -346,7 +350,7 @@ h+=`<button type="button" class="day ${currentPage==="lesson"&&n===day?"on":""}"
 });
 $("nav").innerHTML=h+"</nav>";
 $("nav").classList.toggle("collapsed",sidebarCollapsed);
-$("home-link").onclick=()=>{saveCurrentCode();currentPage="home";save();render()};
+$("home-link").onclick=()=>{saveCurrentCode();currentPage="home";closeMobileSidebar();save();render()};
 $("sidebar-toggle").onclick=()=>{
 sidebarCollapsed=!sidebarCollapsed;
 $("nav").classList.toggle("collapsed",sidebarCollapsed);
@@ -357,7 +361,7 @@ toggle.setAttribute("title",sidebarCollapsed?"Expand sidebar":"Collapse sidebar"
 toggle.setAttribute("aria-expanded",String(!sidebarCollapsed));
 save();
 };
-document.querySelectorAll(".day:not(:disabled)").forEach(e=>e.onclick=()=>{saveCurrentCode();day=+e.dataset.d;currentPage="lesson";save();render()});
+document.querySelectorAll(".day:not(:disabled)").forEach(e=>e.onclick=()=>{saveCurrentCode();day=+e.dataset.d;currentPage="lesson";closeMobileSidebar();save();render()});
 }
 
 function stats(){
@@ -371,7 +375,7 @@ const nextUnlock=unlocked?unlocked<DAYS.length?formatUnlockDate(unlocked+1):"All
 const welcome=unlocked?`Continue with Day ${day}: ${DAYS[day-1][0]}`:"Your course starts soon";
 const description=unlocked?"Pick up where you left off. Your lessons, projects, and coding practice are ready.":`Day 1 unlocks ${formatUnlockDate(1)}. New lessons open daily at 4:00 AM Denver time.`;
 $("home-content").innerHTML=`<section class="home-hero"><div><span class="home-eyebrow">${unlocked?"YOUR NEXT LESSON":"WELCOME TO JAVASPRINT"}</span><h2>${welcome}</h2><p>${description}</p></div>${unlocked?`<button type="button" class="p" id="continue-day">Continue learning</button>`:""}</section><div class="home-grid"><article class="home-card"><span class="home-eyebrow">COURSE PATH</span><strong>21 lessons</strong><p>Three phases take you from Java fundamentals through Spring Boot and AI integration.</p></article><article class="home-card"><span class="home-eyebrow">CODING PRACTICE</span><strong>42 problems</strong><p>Two mid-level coding problems accompany every lesson, with sample input and output.</p></article><article class="home-card"><span class="home-eyebrow">NEXT UNLOCK</span><strong>${nextUnlock}</strong><p>All lesson times follow the America/Denver time zone.</p></article></div>`;
-if(unlocked)$("continue-day").onclick=()=>{currentPage="lesson";save();render()};
+if(unlocked)$("continue-day").onclick=()=>{currentPage="lesson";closeMobileSidebar();save();render()};
 }
 
 function lesson(){
